@@ -91,7 +91,7 @@
 | 本地元数据 | 识别同目录 `.nfo` 与 `poster.jpg` / `fanart.jpg`，本地优先；实时监控补读后到的 NFO / 海报，剧集根目录 `tvshow.nfo` 与图片写入剧集 |
 | 实时监控 | 新 `.strm` 落盘即增量解析并精准刮削，删除/改名同步清理；最后一个片源删除后播放记录保留一年，同文件重新入库自动迁回 |
 | 片头片尾 | 章节 + 音频指纹两种来源，返回 `MediaSegments`，支持手动标记 |
-| 入库通知 | 刮削完成后推送 Telegram，同剧同季多集合并，电影逐部通知；可选独立 Bot |
+| 入库通知 | 刮削完成后推送 Telegram，同剧同季多集合并，电影逐部通知；可选独立 Bot；**条目删除时推送删除通知**（按剧+季聚合，Telegram 可单独关闭，Webhook 新增 `delete` 事件） |
 | 多用户 | 独立进度、收藏、已看状态；按库授权、并发上限、播放/下载开关、设备管理与一键下线 |
 | 访问控制 | 按国家/省份白名单或黑名单放行，支持 IP/CIDR 清单、内网与管理员放行 |
 | 相似推荐 | 按类型 / 演员 / 评分 / 年份打分，电影只推电影、剧集只推剧集 |
@@ -485,17 +485,22 @@ GET /web/api/stalls?days=7&limit=200
 - 通知失败不会丢：发送成功后才标记 `notified_at`，下次继续重试
 - 只开 Webhook 时不等刮削、也不吃 3 分钟延迟，入库后约 30 秒内就会推送
 - Bot 可以复用播放通知，也可以单独配置 Token / Chat ID / 代理
+- **删除事件**：实时监控 / 扫描 / 面板「从库中移除」删掉条目后，同剧同季的多集合并成一条删除通知（`🗑️ 删除通知：剧名 (年份) S02 E01-E03`，含媒体库、文件数、路径）；默认随入库通知一起推送，可在同一面板取消「同时推送删除事件」；只开 Webhook 时按 `delete` 事件逐组推送
+- 删除通知失败不会丢：删除前先把条目快照写入 `deletion_events` 队列，发送成功后才标记已通知；大量删除（超过批量阈值）只发汇总避免刷屏
 
 面板路径：`/web/` → 通知 → Telegram 入库通知。
 
 ## Webhook
 
 **出站**：把播放（`start/pause/resume/stop/stall`）、健康告警、入库（`ingest`）、
-扫描完成（`scan_done`）作为 JSON POST 到自定义地址。
+删除（`delete`）、扫描完成（`scan_done`）作为 JSON POST 到自定义地址。
 
 - payload 兼容 Emby/Jellyfin Webhook：顶层 `Title` / `Date` / `Event`
-  （`playback.start`、`library.new` 等）/ `Item` / `User` / `Server`，
-  同时带 `NotificationType`
+  （`playback.start`、`library.new`、`library.deleted` 等）/ `Item` / `User` / `Server`，
+  同时带 `NotificationType`（入库 `ItemAdded`、删除 `ItemDeleted`）
+- 删除事件载荷：`Event: library.deleted`、`NotificationType: ItemDeleted`、`IsEpisode`、
+  `Season`、`Episodes`（该季被删集号数组）、`Item`（剧集分组为所属 `Series`，电影为 `Movie`）、
+  `Library`、`Sources`（文件数），并额外带顶层 `Paths`（被删文件路径数组）和 `Path`（首个路径）方便下游按文件清理
 - 头部：`X-LiMe-Event`、`X-LiMe-Delivery`（同一次投递的重试共用一个 ID，可用于去重）、
   `User-Agent: LiMe/<version>`；配置密钥后附带
   `X-LiMe-Signature: sha256=HMAC-SHA256(secret, body)`（兼容旧接收方），

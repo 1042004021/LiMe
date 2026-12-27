@@ -171,6 +171,7 @@ func (h *Handler) runIngestNotifier() {
 	defer ticker.Stop()
 	for {
 		h.processIngestNotifications()
+		h.processDeleteNotifications()
 		<-ticker.C
 	}
 }

@@ -374,6 +374,8 @@ func webhookEventName(event string) string {
 		return "playback.stall"
 	case "ingest":
 		return "library.new"
+	case "delete":
+		return "library.deleted"
 	case "scan_done":
 		return "library.scan"
 	case "health":
@@ -395,6 +397,8 @@ func webhookNotificationType(event string) string {
 		return "PlaybackStop"
 	case "ingest":
 		return "ItemAdded"
+	case "delete":
+		return "ItemDeleted"
 	}
 	return ""
 }

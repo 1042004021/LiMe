@@ -34,11 +34,26 @@ func (h *Handler) webItemDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rec := h.db.BuildDeletionRecord(it, nil)
+	if srcs, err := h.db.MediaSourcesForItemTree(id); err == nil {
+		paths := make([]string, 0, len(srcs))
+		for _, src := range srcs {
+			paths = append(paths, src.StrmPath)
+		}
+		rec.Paths = paths
+		rec.SourceCount = len(paths)
+	}
+
 	n, err := h.db.DeleteEntry(id)
 	if err != nil {
 		h.log.Error("delete item", "item", id, "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
+	}
+	if n > 0 {
+		if err := h.db.RecordDeletion(rec); err != nil {
+			h.log.Warn("record manual deletion event", "item", id, "err", err)
+		}
 	}
 	h.log.Info("item removed from library",
 		"event", "item.manual_delete", "item", id, "name", it.Name,

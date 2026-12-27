@@ -1421,9 +1421,18 @@ func (s *Scanner) pruneStaleItems(lib *store.Library, since int64) {
 		if alive {
 			continue
 		}
+		it, getErr := s.db.GetItem(id)
+		if getErr != nil {
+			s.log.Warn("load stale item for deletion event", "item", id, "err", getErr)
+		}
 		if err := s.db.DeleteItem(id); err != nil {
 			s.log.Warn("delete stale item", "item", id, "err", err)
 			continue
+		}
+		if it != nil {
+			if err := s.db.RecordItemDeletion(it, paths); err != nil {
+				s.log.Warn("record stale deletion event", "item", id, "err", err)
+			}
 		}
 		deleted++
 	}
@@ -2461,6 +2470,9 @@ func (s *Scanner) removeSourceByPath(p string) int {
 	if err := s.db.DeleteItem(ds.ItemID); err != nil {
 		s.log.Warn("delete empty item", "item", ds.ItemID, "err", err)
 		return 1
+	}
+	if err := s.db.RecordItemDeletion(it, []string{ds.StrmPath}); err != nil {
+		s.log.Warn("record deletion event", "item", ds.ItemID, "path", p, "err", err)
 	}
 	s.pruneEmptyParents(it)
 	s.log.Info("removed stale source", "path", p, "item", ds.ItemID)

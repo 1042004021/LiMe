@@ -16,6 +16,7 @@ func TestWebhookEventMapping(t *testing.T) {
 		"resume": {"playback.unpause", "PlaybackProgress"},
 		"stop":   {"playback.stop", "PlaybackStop"},
 		"ingest": {"library.new", "ItemAdded"},
+		"delete": {"library.deleted", "ItemDeleted"},
 		"stall":  {"playback.stall", ""},
 		"health": {"system.health", ""},
 		"test":   {"system.webhooktest", ""},

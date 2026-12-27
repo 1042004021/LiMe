@@ -3680,6 +3680,7 @@
             : (settings.TGBotTokenSet ? '复用 ' + esc(settings.TGBotTokenHint) : '复用播放通知 Bot（未配置）')}</span></div>
           <div><b>Chat ID</b><span>${esc(settings.IngestTGChatID || '未配置')}</span></div>
           <div><b>待通知</b><span>${settings.IngestTGPending || 0} 条</span></div>
+          <div><b>待通知删除</b><span>${settings.DeletePending || 0} 条</span></div>
           <div><b>合并延迟</b><span>${esc(settings.IngestTGDelay || '3m')}</span></div>
           <div><b>批量阈值</b><span>${settings.IngestTGBulkLimit || 200} 条</span></div>
         </div>
@@ -3687,6 +3688,10 @@
           <label class="check-field">
             <input type="checkbox" id="ingestTGEnabled" ${settings.IngestTGEnabled ? 'checked' : ''}>
             <span>启用入库通知</span>
+          </label>
+          <label class="check-field">
+            <input type="checkbox" id="ingestTGDeleteEnabled" ${settings.IngestTGDeleteEnabled ? 'checked' : ''}>
+            <span>同时推送删除事件</span>
           </label>
           <label class="check-field">
             <span>Bot</span>
@@ -3723,7 +3728,7 @@
           <button class="primary" data-action="save-settings">保存</button>
           <button data-action="ingest-tg-test">发送测试消息</button>
         </div>
-        <p class="muted" style="margin:8px 0 0">新入库条目刮削完成后推送，剧集同季多集合并成一条，电影每部单独一条；图片优先 16:9 背景图，没有则用竖版海报。Bot 可以和播放通知共用，也可以单独配置。</p>
+        <p class="muted" style="margin:8px 0 0">新入库条目刮削完成后推送，剧集同季多集合并成一条，电影每部单独一条；图片优先 16:9 背景图，没有则用竖版海报。删除条目时按剧+季合并推送删除通知（可在上方关闭）。Bot 可以和播放通知共用，也可以单独配置。</p>
       </div>
       <details class="panel">
         <summary style="cursor:pointer"><h3 style="display:inline">Webhook（出站）</h3>
@@ -3747,6 +3752,7 @@
           <label class="check-field"><input type="checkbox" class="hook-event" value="stall" ${hookChecked('stall')}><span>卡顿</span></label>
           <label class="check-field"><input type="checkbox" class="hook-event" value="health" ${hookChecked('health')}><span>健康</span></label>
           <label class="check-field"><input type="checkbox" class="hook-event" value="ingest" ${hookChecked('ingest')}><span>新片入库</span></label>
+          <label class="check-field"><input type="checkbox" class="hook-event" value="delete" ${hookChecked('delete')}><span>媒体删除</span></label>
           <label class="check-field"><input type="checkbox" class="hook-event" value="scan_done" ${hookChecked('scan_done')}><span>扫描完成</span></label>
         </div>
         <div class="row" style="margin-top:10px">
@@ -4039,6 +4045,8 @@
         const ingestEnabledEl = $('#ingestTGEnabled');
         if (ingestEnabledEl) {
           body.IngestTGEnabled = ingestEnabledEl.checked;
+          const ingestDeleteEl = $('#ingestTGDeleteEnabled');
+          if (ingestDeleteEl) body.IngestTGDeleteEnabled = ingestDeleteEl.checked;
           body.IngestTGMode = $('#ingestTGMode').value;
           const ingestToken = ($('#ingestTGToken').value || '').trim();
           if (ingestToken && ingestToken !== SECRET_MASK) body.IngestTGBotToken = ingestToken;

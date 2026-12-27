@@ -274,17 +274,19 @@ func (h *Handler) webSettings(w http.ResponseWriter, r *http.Request) {
 			"WebhookLastStatus": hookLast.Status,
 			"WebhookLastError":  hookLast.Message,
 
-			"IngestTGEnabled":      h.ingestEnabled(),
-			"IngestTGMode":         ingestMode,
-			"IngestTGReady":        ingestTG.Token != "" && ingestTG.ChatID != "",
-			"IngestTGBotTokenSet":  ingestTG.Token != "",
-			"IngestTGBotTokenHint": maskKey(ingestTG.Token),
-			"IngestTGChatID":       ingestTG.ChatID,
-			"IngestTGProxy":        ingestTG.Proxy,
-			"IngestTGDelay":        ingestDelay,
-			"IngestTGMaxWait":      ingestMaxWait,
-			"IngestTGBulkLimit":    ingestCfg.BulkLimit,
-			"IngestTGPending":      h.ingestPendingCount(),
+			"IngestTGEnabled":       h.ingestEnabled(),
+			"IngestTGMode":          ingestMode,
+			"IngestTGReady":         ingestTG.Token != "" && ingestTG.ChatID != "",
+			"IngestTGBotTokenSet":   ingestTG.Token != "",
+			"IngestTGBotTokenHint":  maskKey(ingestTG.Token),
+			"IngestTGChatID":        ingestTG.ChatID,
+			"IngestTGProxy":         ingestTG.Proxy,
+			"IngestTGDelay":         ingestDelay,
+			"IngestTGMaxWait":       ingestMaxWait,
+			"IngestTGBulkLimit":     ingestCfg.BulkLimit,
+			"IngestTGPending":       h.ingestPendingCount(),
+			"IngestTGDeleteEnabled": h.deleteTGEnabled(),
+			"DeletePending":         h.deletePendingCount(),
 		})
 
 	case http.MethodPut:
@@ -342,14 +344,15 @@ func (h *Handler) webSettings(w http.ResponseWriter, r *http.Request) {
 			WebhookEvents  *string `json:"WebhookEvents"`
 			WebhookToken   *string `json:"WebhookToken"`
 
-			IngestTGEnabled   *bool   `json:"IngestTGEnabled"`
-			IngestTGMode      *string `json:"IngestTGMode"`
-			IngestTGBotToken  *string `json:"IngestTGBotToken"`
-			IngestTGChatID    *string `json:"IngestTGChatID"`
-			IngestTGProxy     *string `json:"IngestTGProxy"`
-			IngestTGDelay     *string `json:"IngestTGDelay"`
-			IngestTGMaxWait   *string `json:"IngestTGMaxWait"`
-			IngestTGBulkLimit *int    `json:"IngestTGBulkLimit"`
+			IngestTGEnabled       *bool   `json:"IngestTGEnabled"`
+			IngestTGMode          *string `json:"IngestTGMode"`
+			IngestTGBotToken      *string `json:"IngestTGBotToken"`
+			IngestTGChatID        *string `json:"IngestTGChatID"`
+			IngestTGProxy         *string `json:"IngestTGProxy"`
+			IngestTGDelay         *string `json:"IngestTGDelay"`
+			IngestTGMaxWait       *string `json:"IngestTGMaxWait"`
+			IngestTGBulkLimit     *int    `json:"IngestTGBulkLimit"`
+			IngestTGDeleteEnabled *bool   `json:"IngestTGDeleteEnabled"`
 
 			// 多人同播（PanSave 115 复制）：开关、反代入口、反代域名、公网测试地址。
 			SameStreamMode     *string `json:"SameStreamMode"`
@@ -932,6 +935,12 @@ func (h *Handler) webSettings(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			ingestTGChanged = true
+		}
+		if p.IngestTGDeleteEnabled != nil {
+			if err := h.db.SetSetting("ingest_tg_delete_enabled", strconv.FormatBool(*p.IngestTGDeleteEnabled)); err != nil {
+				writeError(w, http.StatusInternalServerError, "save setting failed")
+				return
+			}
 		}
 		if p.IngestTGMode != nil {
 			mode := strings.ToLower(strings.TrimSpace(*p.IngestTGMode))

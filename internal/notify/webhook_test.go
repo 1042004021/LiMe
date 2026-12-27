@@ -14,15 +14,18 @@ import (
 )
 
 func TestParseWebhookEvents(t *testing.T) {
-	if got := ParseWebhookEvents(""); !got["start"] || !got["ingest"] || !got["scan_done"] {
+	if got := ParseWebhookEvents(""); !got["start"] || !got["ingest"] || !got["delete"] || !got["scan_done"] {
 		t.Fatalf("empty should enable all: %v", got)
 	}
-	got := ParseWebhookEvents("ingest,scan_done")
-	if len(got) != 2 || !got["ingest"] || !got["scan_done"] {
+	got := ParseWebhookEvents("ingest,delete,scan_done")
+	if len(got) != 3 || !got["ingest"] || !got["delete"] || !got["scan_done"] {
 		t.Fatalf("parse = %v", got)
 	}
-	if s := WebhookEventsString(got); s != "ingest,scan_done" {
+	if s := WebhookEventsString(got); s != "ingest,delete,scan_done" {
 		t.Fatalf("string = %q", s)
+	}
+	if got := ParseWebhookEvents("ingest,scan_done"); got["delete"] {
+		t.Fatalf("delete should stay off when not selected: %v", got)
 	}
 	if WebhookEventsString(ParseWebhookEvents("none")) != "none" {
 		t.Fatal("none should stay none")

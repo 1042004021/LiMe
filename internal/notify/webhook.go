@@ -23,10 +23,10 @@ import (
 )
 
 // WebhookEvents 是出站 Webhook 支持的事件。
-// 播放事件和 Telegram 共用；ingest / scan_done 只有 Webhook 会推。
+// 播放事件和 Telegram 共用；ingest / delete / scan_done 只有 Webhook 会推。
 var WebhookEvents = []string{
 	"start", "pause", "resume", "stop", "stall", "health",
-	"ingest", "scan_done",
+	"ingest", "delete", "scan_done",
 }
 
 // WebhookConfig 是 Webhook 推送的运行时配置。
@@ -376,7 +376,7 @@ func newDeliveryID() string {
 	return hex.EncodeToString(b[:])
 }
 
-// ParseWebhookEvents 解析 "start,ingest,scan_done"，空或 all 表示全开。
+// ParseWebhookEvents 解析 "start,ingest,delete,scan_done"，空或 all 表示全开。
 func ParseWebhookEvents(raw string) map[string]bool {
 	raw = strings.TrimSpace(strings.ToLower(raw))
 	out := make(map[string]bool, len(WebhookEvents))
